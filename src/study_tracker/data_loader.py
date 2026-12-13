@@ -165,6 +165,42 @@ class StudyDataLoader:
             print(unusual)
 
 
+
+   
+    def most_studied_subject(self):
+        data = self.load_data()
+
+        result = (
+                data.group_by("Subject")
+                .agg(
+                    pl.col("Hours").sum().alias("Total_Hours")
+                )
+                .sort("Total_Hours", descending=True)
+            )
+
+        top = result.row(0)
+
+        print("\n===== MOST STUDIED SUBJECT =====")
+        print("Subject:", top[0])
+        print("Hours:", round(top[1], 2))
+
+    def most_productive_day(self):
+        data = self.load_data()
+
+        result = (
+            data.group_by("Date")
+            .agg(
+                pl.col("Hours").sum().alias("Total_Hours")
+            )
+            .sort("Total_Hours", descending=True)
+        )
+
+        top = result.row(0)
+
+        print("\n===== MOST PRODUCTIVE DAY =====")
+        print("Date:", top[0])
+        print("Hours:", round(top[1], 2))
+
 if __name__ == "__main__":
     loader = StudyDataLoader()
     loader.display_data()
