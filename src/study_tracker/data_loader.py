@@ -1,29 +1,164 @@
 
 
+from pathlib import Path
 import polars as pl
+from .session import Session
 
 
 class StudyDataLoader:
+    """Load, clean, and process study session data."""
 
-    def __init__(self, file_path="data/study_sessions.xlsx"):
-        self.file_path = file_path
+    def __init__(self, file_path=None):
+        project_root = Path(__file__).resolve().parents[2]
+
+        if file_path is None:
+            self.file_path = project_root / "data" / "study_sessions.xlsx"
+        else:
+            self.file_path = Path(file_path)
 
     def load_data(self):
-        """Load study session records from Excel."""
-        data = pl.read_excel(self.file_path)
-        return data
+        """Load Excel data and calculate study hours."""
 
-    def display_data(self):
-        """Display the loaded study records."""
+        if not self.file_path.exists():
+            raise FileNotFoundError(
+                f"Excel file not found: {self.file_path}"
+            )
+
+        # Read the Excel workbook
+        data = pl.read_excel(self.file_path)
+
+        # Remove extra spaces from column names
+        data = data.rename({
+            column: column.strip()
+            for column in data.columns
+        })
+
+        # Check required columns
+        required_columns = [
+            "Date",
+            "Start_Time",
+            "End_Time",
+            "Subject",
+            "Activity"
+        ]
+
+        missing = [
+            column for column in required_columns
+            if column not in data.columns
+        ]
+
+        if missing:
+            raise ValueError(
+                f"Missing required columns: {missing}"
+            )
+
+        # Remove incomplete rows
+        data = data.filter(
+            pl.col("Date").is_not_null()
+            & pl.col("Start_Time").is_not_null()
+            & pl.col("End_Time").is_not_null()
+        )
+
+        # Convert start and end times into seconds
+        start_seconds = (
+            pl.col("Start_Time").dt.hour().cast(pl.Int64) * 3600
+            + pl.col("Start_Time").dt.minute() * 60
+            + pl.col("Start_Time").dt.second()
+        )
+
+        end_seconds = (
+            pl.col("End_Time").dt.hour().cast(pl.Int64) * 3600
+            + pl.col("End_Time").dt.minute() * 60
+            + pl.col("End_Time").dt.second()
+        )
+
+        # Calculate study duration
+        # Account for sessions crossing midnight
+        adjusted_end = (
+            pl.when(end_seconds < start_seconds)
+            .then(end_seconds + 86400)
+            .otherwise(end_seconds)
+        )
+
+        data = data.with_columns(
+            (
+                (adjusted_end - start_seconds) / 3600
+            ).round(2).alias("Hours")
+        )
+
+        # Sort records
+        data = data.sort(["Date", "Start_Time"])
+
+        # Display dates and times clearly
+        data = data.with_columns(
+            pl.col("Start_Time")
+            .dt.strftime("%I:%M %p")
+            .alias("Start_Time"),
+
+            pl.col("End_Time")
+            .dt.strftime("%I:%M %p")
+            .alias("End_Time")
+        )
+
+        return data
+    
+    def create_sessions(self):
+        """Create Session objects from the loaded data."""
         data = self.load_data()
 
-        print("Study Session Data")
+        sessions = []
+
+        for row in data.iter_rows(named=True):
+            session = Session(
+                date=row["Date"],
+                start_time=row["Start_Time"],
+                end_time=row["End_Time"],
+                subject=row["Subject"],
+                activity=row["Activity"]
+            )
+
+            sessions.append(session)
+
+        return sessions
+
+
+    def display_data(self):
+        """Display study records and summary."""
+
+        data = self.load_data()
+
+        print("\n========== STUDY SESSION DATA ==========")
         print(data)
 
-        print(f"\nTotal study sessions: {data.height}")
-        print(f"Total columns: {data.width}")
+        print("\n========== STUDY SUMMARY ==========")
 
-        return data
+        print("Total study sessions:", data.height)
+
+        total_hours = data.select(
+            pl.col("Hours").sum()
+        ).item()
+
+        print("Total study hours:", round(total_hours, 2))
+
+        print("\nStudy hours by subject:")
+
+        summary = (
+            data.group_by("Subject")
+            .agg(
+                pl.col("Hours").sum().round(2)
+                .alias("Total_Hours")
+            )
+            .sort("Total_Hours", descending=True)
+        )
+
+        print(summary)
+
+        # Warn about unusually long sessions
+        unusual = data.filter(pl.col("Hours") > 12)
+
+        if unusual.height > 0:
+            print("\nWARNING: Please verify unusually long sessions.")
+            print(unusual)
 
 
 if __name__ == "__main__":
