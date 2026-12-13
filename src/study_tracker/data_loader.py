@@ -130,6 +130,10 @@ class StudyDataLoader:
         print("\n========== STUDY SESSION DATA ==========")
         print(data)
 
+        
+    def display_summary(self):
+        data = self.load_data()
+        
         print("\n========== STUDY SUMMARY ==========")
 
         print("Total study sessions:", data.height)
