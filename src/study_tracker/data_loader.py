@@ -62,14 +62,14 @@ class StudyDataLoader:
         # Convert start and end times into seconds
         start_seconds = (
             pl.col("Start_Time").dt.hour().cast(pl.Int64) * 3600
-            + pl.col("Start_Time").dt.minute() * 60
-            + pl.col("Start_Time").dt.second()
+            + pl.col("Start_Time").dt.minute().cast(pl.Int64) * 60
+            + pl.col("Start_Time").dt.second().cast(pl.Int64)
         )
 
         end_seconds = (
             pl.col("End_Time").dt.hour().cast(pl.Int64) * 3600
-            + pl.col("End_Time").dt.minute() * 60
-            + pl.col("End_Time").dt.second()
+            + pl.col("End_Time").dt.minute().cast(pl.Int64) * 60
+            + pl.col("End_Time").dt.second().cast(pl.Int64)
         )
 
         # Calculate study duration
