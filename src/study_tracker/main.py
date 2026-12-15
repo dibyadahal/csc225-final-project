@@ -9,7 +9,8 @@ def main():
         print("2. View study summary")
         print("3. Most studied subject")
         print("4. Most productive day")
-        print("5. Exit")
+        print("5.Longest session ")
+        print("6.Exit")
         choice = input("Enter your choice:")
 
         try:
@@ -29,16 +30,21 @@ def main():
                 loader = StudyDataLoader()
                 loader.most_productive_day()
 
+
             elif choice == "5":
+                loader = StudyDataLoader()
+                loader.longest_session()
+
+            elif choice == "6":
                 print("Exiting...")
                 break
 
             else:
                 print("Invalid choice. Please try again.")
 
-        except FileNotFoundError:
+        except FileNotFoundError as error:
             print("Could not find the study data file:", error)
-        except ValueError:
+        except ValueError as error:
             print("There is a problem with the data file:", error)
 
 

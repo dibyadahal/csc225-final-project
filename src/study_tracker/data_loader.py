@@ -218,6 +218,18 @@ class StudyDataLoader:
         print("Date:", top[0])
         print("Hours:", round(top[1], 2))
 
+    def longest_session(self):
+        sessions = self.create_sessions()
+
+        longest = max(sessions, key=lambda s: s.calculate_duration())
+        hours = round(longest.calculate_duration().total_seconds() / 3600, 2)
+
+        print("\n===== LONGEST SESSION =====")
+        print("Date:", longest.date)
+        print("Subject:", longest.subject)
+        print("Activity:", longest.activity)
+        print("Hours:", hours)
+        
 if __name__ == "__main__":
     loader = StudyDataLoader()
     loader.display_data()
