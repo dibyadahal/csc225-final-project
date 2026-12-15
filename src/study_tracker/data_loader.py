@@ -52,7 +52,15 @@ class StudyDataLoader:
                 f"Missing required columns: {missing}"
             )
 
-        # Remove incomplete rows
+        # Clean subject names
+                # Clean subject names
+        data = data.with_columns(
+            pl.col("Subject")
+            .str.strip_chars()
+            .str.to_titlecase()
+            .alias("Subject")
+        )
+    
         data = data.filter(
             pl.col("Date").is_not_null()
             & pl.col("Start_Time").is_not_null()
