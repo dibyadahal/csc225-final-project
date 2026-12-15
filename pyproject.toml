@@ -1,7 +1,7 @@
 [project]
 name = "study-tracker"
 version = "0.1.0"
-description = "Add your description here"
+description = "Tracks my study sessions and shows how many hours I spend on each subject."
 readme = "README.md"
 authors = [
     { name = "Dibya Dahal", email = "dibyadahal43@gmail.com" }
@@ -15,7 +15,7 @@ dependencies = [
 ]
 
 [project.scripts]
-study-tracker = "study_tracker:main"
+study-tracker = "study_tracker.main:main"
 
 [build-system]
 requires = ["uv_build>=0.13.7,<0.14.0"]
