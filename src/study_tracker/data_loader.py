@@ -2,6 +2,8 @@
 
 from pathlib import Path
 import polars as pl
+from rich.console import Console
+from rich.table import Table
 from .session import Session
 
 
@@ -163,7 +165,14 @@ class StudyDataLoader:
             .sort("Total_Hours", descending=True)
         )
 
-        print(summary)
+        table = Table(title="Study Hours by Subject")
+        table.add_column("Subject")
+        table.add_column("Total Hours")
+
+        for row in summary.iter_rows(named=True):
+            table.add_row(row["Subject"], str(row["Total_Hours"]))
+
+        Console().print(table)
 
         # Warn about unusually long sessions
         unusual = data.filter(pl.col("Hours") > 12)
